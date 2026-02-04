@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { GardenVisualization } from '@/components/GardenVisualization';
+import { GardenVisualization } from '../../components/GardenVisualization';
 import Link from 'next/link';
 
 export default function Dashboard() {
@@ -9,6 +9,7 @@ export default function Dashboard() {
   const [newHabit, setNewHabit] = useState('');
   const [progress, setProgress] = useState(0);
   const [aiInsight, setAiInsight] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('bloomHabits');
@@ -32,22 +33,24 @@ export default function Dashboard() {
     }
   };
 
-  const getAIInsight = () => {
-    const baseInsights = [
-      "You're building amazing consistency! Keep planting daily.",
-      "Your garden is thriving — streaks create real growth.",
-      "Try adding variety: fitness, learning, or mindfulness.",
-      "Great job! Small daily actions compound into big results.",
-    ];
+  const getAIInsight = async () => {
+    setLoading(true);
+    setAiInsight('');
 
-    let custom = "";
-    if (habits.some(h => h.toLowerCase().includes('read'))) custom = "Avid reader spotted! Challenge yourself with a new genre.";
-    if (habits.some(h => h.toLowerCase().includes('exercise'))) custom = "Fitness streak detected! You're getting stronger every day.";
-    if (habits.length > 10) custom = "Wow, over 10 habits! You're in full bloom mode.";
+    try {
+      const res = await fetch('/api/ai-insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ habits }),
+      });
 
-    const all = custom ? [custom, ...baseInsights] : baseInsights;
-    const insight = all[Math.floor(Math.random() * all.length)];
-    setAiInsight(insight);
+      const data = await res.json();
+      setAiInsight(data.insight);
+    } catch (err) {
+      setAiInsight('AI connection issue — check your API key or network.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -82,12 +85,13 @@ export default function Dashboard() {
           </div>
 
           <div className="bg-white p-10 rounded-2xl shadow-xl">
-            <h2 className="text-3xl font-semibold mb-6 text-green-800">AI Insights</h2>
+            <h2 className="text-3xl font-semibold mb-6 text-green-800">AI Insights (Powered by Groq)</h2>
             <button
               onClick={getAIInsight}
-              className="w-full py-5 text-xl font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition mb-6"
+              disabled={loading || habits.length === 0}
+              className="w-full py-5 text-xl font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition mb-6 disabled:bg-gray-400"
             >
-              Generate Insight ✨
+              {loading ? 'Thinking...' : 'Generate Insight ✨'}
             </button>
             {aiInsight && (
               <div className="p-8 bg-blue-50 rounded-xl border-2 border-blue-200">
