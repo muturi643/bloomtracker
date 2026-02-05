@@ -14,11 +14,13 @@ Built for **Code Spring 2026** hackathon — a sprint-style MVP that combines cr
 
 ## Features
 
-- **Dynamic Garden Visualization**: Your habits make the garden grow in real-time — central plant stretches, flowers bloom at milestones, extra plants appear, sun bounces, butterfly flutters (powered by Framer Motion).
-- **Habit Logging & Persistence**: Simple textarea input with localStorage saving (works across refreshes).
-- **Real AI Insights**: Personalized, encouraging advice generated instantly by Groq's Llama 3.1-8B-Instant model — tailored to your logged habits.
-- **Responsive & Beautiful UI**: Tailwind CSS with gradients, shadows, cards, and a fresh spring-green theme.
-- **Progressive Growth Feedback**: Progress bar + habit count tracking (15% per habit, capped at 100%).
+- **Dynamic Garden Visualization**: Progressive growth based on daily consistency — central plant stretches, flowers bloom, extra flora appears, sun bounces, butterfly flutters (Framer Motion animations).
+- **Daily Streaks & Wilt Motivation**: Tracks consecutive days; garden wilts (fade + grayscale) if you miss one — log today to revive!
+- **Habit Logging & Persistence**: Dated entries with localStorage (cross-session saving).
+- **Real AI Insights**: Instant, personalized advice from Groq's Llama 3.1-8B-Instant — themed as a friendly garden coach.
+- **Responsive UI**: Beautiful Tailwind styling with spring-green theme, cards, gradients, and shadows.
+- **PWA Support**: Installable on mobile/desktop ("Add to Home Screen") via manifest and meta tags.
+- **Earned Progress**: 15% per unique day (max 100%) — rewards consistency over quantity.
 
 ## Tech Stack
 
@@ -26,9 +28,11 @@ Built for **Code Spring 2026** hackathon — a sprint-style MVP that combines cr
 - **Styling**: Tailwind CSS
 - **Animations**: Framer Motion
 - **AI**: Groq SDK (Llama 3.1-8B-Instant via serverless API route)
-- **State Management**: React hooks + localStorage
-- **Deployment**: Vercel (one-click, serverless functions supported)
-- **Fonts**: Inter (via next/font for optimal loading)
+- **Date Logic**: date-fns
+- **State & Persistence**: React hooks + localStorage
+- **Fonts**: Inter (optimized via next/font)
+- **Deployment**: Vercel
+- **PWA**: Manual manifest + meta tags (installable app)
 
 ## Getting Started
 
@@ -41,7 +45,7 @@ Built for **Code Spring 2026** hackathon — a sprint-style MVP that combines cr
 
 1. Clone the repo
    ```bash
-   git clone https://github.com/YOURUSERNAME/bloomtracker.git
+   git clone https://github.com/muturi643/bloomtracker.git
    cd bloomtracker
 
 2. Install dependenciesBash
