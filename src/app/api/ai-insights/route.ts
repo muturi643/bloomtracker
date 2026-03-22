@@ -1,5 +1,5 @@
 import { Groq } from 'groq-sdk';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
@@ -7,41 +7,90 @@ const groq = new Groq({
 
 export async function POST(req: NextRequest) {
   try {
+    // Validate request
+    if (!req.body) {
+      return NextResponse.json(
+        { insight: 'Invalid request — please send habit data.' },
+        { status: 400 }
+      );
+    }
+
     const { habits } = await req.json();
 
-    if (!habits || habits.length === 0) {
-      return new Response(JSON.stringify({ insight: "Start logging habits to get personalized AI insights! 🌱" }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
+    if (!Array.isArray(habits) || habits.length === 0) {
+      return NextResponse.json({
+        insight: '🌱 Start logging habits to get personalized AI insights!',
       });
     }
 
-    const habitsText = habits.map((h: string, i: number) => `${i + 1}. ${h}`).join('\n');
+    // Validate API key
+    if (!process.env.GROQ_API_KEY) {
+      console.error('GROQ_API_KEY not configured');
+      return NextResponse.json(
+        { insight: '⚠️ AI service not configured. Check your API keys.' },
+        { status: 500 }
+      );
+    }
 
-    const prompt = `You are a friendly personal growth coach with a spring/garden theme.
-Analyze these user-logged habits and give ONE short, encouraging, personalized insight (2-3 sentences max).
-Make it motivational and specific to their habits. Use emojis sparingly.
+    const habitsText = habits
+      .slice(0, 10) // Limit to first 10 habits to avoid token overflow
+      .map((h: string, i: number) => `${i + 1}. ${h}`)
+      .join('\n');
 
-Habits:
+    const prompt = `You are a friendly personal growth coach with a spring/garden theme. Your tone is warm, encouraging, and motivational.
+
+Analyze these user-logged habits and provide ONE short, personalized insight (2-3 sentences max). Make it specific to their habits, actionable, and themed around growth, blooming, or gardening metaphors. Use emojis sparingly.
+
+Habits logged today:
 ${habitsText}
 
-Insight:`;
+Provide your insight now:`;
 
     const completion = await groq.chat.completions.create({
-      messages: [{ role: 'user', content: prompt }],
-      model: 'llama-3.1-8b-instant', // fast & free-tier friendly
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a supportive habit coach who celebrates user progress with garden-themed encouragement.',
+        },
+        { role: 'user', content: prompt },
+      ],
+      model: 'llama-3.1-8b-instant',
       temperature: 0.7,
       max_tokens: 150,
+      top_p: 1,
     });
 
-    const insight = completion.choices[0]?.message?.content?.trim() || "Keep growing! Your garden is taking shape. 🌸";
+    const insight =
+      completion.choices[0]?.message?.content?.trim() ||
+      '🌸 Keep growing! Your garden is taking beautiful shape. Every habit you log helps you flourish!';
 
-    return new Response(JSON.stringify({ insight }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return NextResponse.json({ insight }, { status: 200 });
   } catch (error) {
-    console.error('Groq API error:', error);
-    return new Response(JSON.stringify({ insight: "AI is resting... try again soon! 🌿" }), { status: 500 });
+    console.error('AI Insights API Error:', error);
+
+    // Provide meaningful error messages
+    if (error instanceof Error) {
+      if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+        return NextResponse.json(
+          { insight: '🔑 API key issue — check your GROQ_API_KEY configuration.' },
+          { status: 401 }
+        );
+      }
+      if (error.message.includes('429') || error.message.includes('rate limit')) {
+        return NextResponse.json(
+          { insight: '⏳ Too many requests — wait a moment and try again!' },
+          { status: 429 }
+        );
+      }
+    }
+
+    // Generic fallback
+    return NextResponse.json(
+      {
+        insight:
+          '🌱 AI is resting right now. Try again in a moment or check your internet connection!',
+      },
+      { status: 500 }
+    );
   }
 }
